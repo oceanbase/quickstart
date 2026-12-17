@@ -1,181 +1,176 @@
 # OceanBase 开发者快速指南 🧭
 
-[English Version](./README.md)
+[English](./README.md)
 
-这份面向开发者的快速指南, 帮助你快速选择合适的 OceanBase SDK、插件, 示例项目或应用项目，用于构建可落地的应用。每项都给出典型使用场景与关键能力，便于快速对比与选型。
+[应用与示例](#application-projects) · [SDK 与驱动](#sdk-projects) · [AI 框架与智能体](#ai-frameworks) · [插件与连接器](#plugin-projects) · [MCP 服务](#mcp-resources)
 
-欢迎贡献与反馈。如果你有项目想加入清单，或对内容有改进建议，欢迎提交 Issue 或 PR。
+## 按场景选项目 🧾
 
-## 总览 🧾
-- [应用项目](#application-projects): 各种应用, 可以快速学习 OceanBase or OceanBase seekdb AI 和基本能力
-- [SDK 项目](#sdk-projects)
-- [插件项目](#plugin-projects)
-- [MCP 资源](#mcp-resources)
+| 项目 | 核心定位 | 快速上手 |
+| --- | --- | --- |
+| [OceanSeek](https://github.com/oceanbase/oceanseek) | 存算分离、湖库一体的分布式 AI 数据库。可用 SQL 混合检索多模态数据、调用模型，在数据沙箱中评测智能体。 | [Docker Compose / Helm 部署](https://open.oceanbase.com/oceanseek-quickstart) |
+| [OceanBase](https://github.com/oceanbase/oceanbase) | 高可用、可横向扩展的分布式关系数据库，支撑核心交易和实时分析。 | [社区版快速部署](https://open.oceanbase.com/quickStart) |
+| [seekdb](https://github.com/oceanbase/seekdb) | 轻量、可嵌入的 AI 原生搜索数据库，支持智能体状态存储、混合检索和写时复制沙箱。 | [通过 SDK 体验混合搜索](https://docs.seekdb.ai/seekdb/zh-CN/experince-hybrid-search-with-sdk/) |
+| [PowerContext](https://github.com/oceanbase/powercontext) | 管理智能体上下文，支持可溯源的长期记忆、多智能体协作和自进化，减少 Token 消耗。 | [手动安装或让智能体安装](https://powercontext.oceanbase.io/zh/docs/get-started/quickstart/) |
+
+<details>
+<summary>用 Python 在本地跑一次向量检索</summary>
+
+向量 `[0.9, 0.1]` 更接近正东还是正北？这个示例在临时目录中启动 seekdb，直接写入两个方向的向量，无需下载嵌入模型或配置 API 密钥。
+
+请在[支持的 Linux 或搭载 Apple 芯片的 macOS 系统](https://github.com/oceanbase/seekdb-bindings/blob/main/python/README.md#requirements)上激活 Python 3.11 或更高版本的虚拟环境。
+
+```bash
+python3 -m pip install pyseekdb
+python3 - <<'PY'
+from contextlib import closing
+from tempfile import TemporaryDirectory
+
+import pyseekdb
+
+with TemporaryDirectory() as path, closing(pyseekdb.Client(path=path, database="test")) as db:
+    points = db.create_collection(
+        name="points", configuration=pyseekdb.HNSWConfiguration(dimension=2), embedding_function=None
+    )
+    points.add(ids=["east", "north"], embeddings=[[1.0, 0.0], [0.0, 1.0]])
+    points.refresh_index()
+    result = points.query(query_embeddings=[[0.9, 0.1]], n_results=1)
+    print(result["ids"][0][0])
+PY
+```
+
+查询结果是 `east`。把查询坐标换成 `[0.1, 0.9]` 再运行一次，结果会变成 `north`。
+
+</details>
 
 <a id="application-projects"></a>
-## 应用或示例项目 🧪
 
-| 项目 | 使用场景 | 关键特性 |
-| --- | --- | --- |
-| [TravelAssist](https://github.com/ob-labs/TravelAssist) | 文旅 AI Agent | 文旅 AI Agent, 展示 OceanBase AI 混合检索能力 和 GIS 能力. |
-| [ChatBot](https://github.com/ob-labs/ChatBot) | RAG 教程 | ChatBot 和 RAG 应用, 展示知识库建设以及混合检索能力 |
-| [image-search](https://github.com/oceanbase/image-search) | 图像检索 | 基于 OceanBase 向量能力的图像检索应用, 快速学习向量 embedding 和向量查询。 |
-| [mine-kb](https://github.com/ob-labs/mine-kb) | 本地知识库应用 | 基于 SeekDB 的本地个人知识库应用。 |
-| [oceanbase-demos](https://github.com/oceanbase/oceanbase-demos) | OceanBase Demo 集合 | OceanBase Demo 集合 |
-| [devcon](https://github.com/oceanbase/devcon) | 开发者大会内容与 Demo | OceanBase 开发者大会 Demo 集合 |
-| [ob-samples](https://github.com/oceanbase/ob-samples) | OceanBase 示例与最佳实践 | 展示 OceanBase 的使用方式，提供示例项目。 |
+## 应用与示例 🧪
+
+| 项目 | 可以动手做什么 |
+| --- | --- |
+| [ob-samples](https://github.com/oceanbase/ob-samples/blob/master/README-CN.md) | 用 Go、Java、JavaScript 或 Python 通过驱动或 ORM 连接 OceanBase。 |
+| [DevCon 2026 电影检索实战](https://github.com/oceanbase/devcon/tree/main/2026/seekdb-workshop) | 在 Notebook 中用同一份电影数据对比 SQL 与 JSON 过滤、全文检索、向量检索和混合检索。 |
+| [pyseekdb RAG 教程](https://github.com/oceanbase/pyseekdb/blob/develop/demo/rag/README_CN.md) | 把 Markdown 文件导入 seekdb，通过 Streamlit 界面提问。生成回答需要大模型 API 密钥。 |
+| [ChatBot](https://github.com/ob-labs/ChatBot) | 用 OceanBase 文档搭建检索增强生成（RAG）问答机器人。 |
+| [image-search](https://github.com/ob-labs/image-search) | 上传一张图片，利用 OceanBase 中的图像向量查找相似图片。 |
+| [TravelAssist](https://github.com/ob-labs/TravelAssist) | 结合地理位置过滤和语义检索，查找符合需求的附近景点。 |
+| [MineKB](https://github.com/ob-labs/mine-kb) | 在基于 seekdb 的桌面应用中管理本地文档并提问。 |
+| [dsh-pet-powercontext](https://github.com/ob-labs/dsh-pet-powercontext) | 为桌面宠物启用 PowerContext 和 seekdb，让它跨会话记住用户偏好。 |
+| [oceanbase-demos](https://github.com/oceanbase/oceanbase-demos/tree/master/demos) | 体验混合检索、物化视图和集群扩缩容。 |
+| [devcon](https://github.com/oceanbase/devcon) | 浏览历届 OceanBase 开发者大会的实战教程和演示。 |
 
 <a id="sdk-projects"></a>
-## SDK 项目 🧩
 
-### AI 🤖
-| 项目 | 使用场景 | 关键特性 |
+## SDK 与驱动 🧩
+
+已有数据库服务时，可以选用驱动执行 SQL，或用检索 SDK 管理集合、检索数据。要在应用中启动本地 seekdb，可以选支持嵌入式模式的 SDK，也可以用语言绑定启动实例，再通过 MySQL 驱动查询。
+
+### 检索 SDK
+
+| 项目 | 语言 | 适用场景 |
 | --- | --- | --- |
-| [langchain-oceanbase](https://github.com/oceanbase/langchain-oceanbase) | 面向 OceanBase 的 LangChain 集成 | LangChain 与 OceanBase 的集成。 |
-| [powermem](https://github.com/oceanbase/powermem) | AI 应用的记忆系统 | PowerMem：你的 AI 长期记忆系统——准确、敏捷、低成本。 |
-| [pyseekdb](https://github.com/oceanbase/pyseekdb) | Python 新 SDK | 更高效且易用的统一的 Python SDK，支持 OceanBase 或 OceanBase seekdb。 |
-| [pyobvector](https://github.com/oceanbase/pyobvector) | Python 旧版 SDK | 面向 OceanBase 多模态存储的 Python SDK，支持向量检索、全文检索和 JSON 表操作，提供 Milvus 兼容 API 与 SQLAlchemy SQL 模式(推荐可以切换PyObsql)，并支持 OceanBase 与 OceanBase seekdb。 |
-| [seekdb-js](https://github.com/oceanbase/seekdb-js) | JavaScript/TypeScript SDK | 面向 OceanBase 或 OceanBase seekdb 的 JavaScript/TypeScript SDK。 |
-| [obvec_jdbc](https://github.com/oceanbase/obvec_jdbc) | 用于 AI 能力的 Java SDK | 面向 OceanBase 多模态存储的 Java SDK，支持向量检索、全文检索与 JSON 表操作，支持 OceanBase 与 OceanBase seekdb。 |
-| [seekdb-rs](https://github.com/ob-labs/seekdb-rs) | Rust SDK | 面向 OceanBase 或 OceanBase seekdb 的 Rust SDK。 |
-| [seekdb-go](https://github.com/ob-labs/seekdb-go) | 用于 AI 能力的 Go SDK | 面向 OceanBase 或 OceanBase seekdb 的 Go SDK。 |
+| [pyseekdb](https://github.com/oceanbase/pyseekdb) | Python | 使用嵌入式 seekdb、远程 seekdb 或 OceanBase 管理集合，执行向量、全文或混合检索。 |
+| [seekdb-js](https://github.com/oceanbase/seekdb-js) | JavaScript / TypeScript | 在嵌入式或服务端模式下使用集合 API，结合混合检索与关系查询。 |
+| [pyobvector](https://github.com/oceanbase/pyobvector) | Python | 使用兼容 Milvus 的 API，或通过 SQLAlchemy 构建向量查询。 |
+| [obvector4j](https://github.com/oceanbase/obvector4j) | Java | 在 OceanBase MySQL 兼容模式下通过 JDBC 管理向量表，结合过滤条件做相似度检索。 |
+| [ob-labs/seekdb-go](https://github.com/ob-labs/seekdb-go) | Go | 在集合中做向量检索，或融合向量和全文检索结果。 |
+| [seekdb-rs](https://github.com/ob-labs/seekdb-rs) | Rust | 连接 seekdb 或 OceanBase 服务端的实验性客户端。 |
 
-### 驱动或 ORM 🔌
-| 项目 | 使用场景 | 关键特性 |
-| --- | --- | --- |
-| [OceanBase SQLAlchemy Plugin](https://github.com/oceanbase/ecology-plugins/tree/main/oceanbase-sqlalchemy-plugin) | Python ORM | OceanBase Oracle 模式 SQLAlchemy 方言，兼容 SQLAlchemy 1.3+ 与 2.0+。 |
-| [PyObsql OceanBase Plugin](https://github.com/oceanbase/ecology-plugins/tree/main/pyobsql-oceanbase-plugin) | Python SDK | 面向 OceanBase SQL 模式的 Python SDK。 |
-| [ob-connector-odbc](https://github.com/oceanbase/ob-connector-odbc) | OceanBase ODBC 驱动 | 用于连接 OceanBase 数据库的 ODBC 驱动，面向 C 应用。 |
-| [obconnector-j](https://github.com/oceanbase/obconnector-j) | OceanBase JDBC 驱动 | JDBC 4.2 兼容驱动，支持 OceanBase MySQL 与 Oracle 兼容模式。 |
-| [obconnector-c](https://github.com/oceanbase/obconnector-c) | OceanBase C 客户端驱动 | 原生 C 驱动，支持 C 应用连接 OceanBase 数据库。 |
-| [go-oceanbase-driver](https://github.com/oceanbase/go-oceanbase-driver) | Go database/sql 接入 | 面向 Go 的 OceanBase 驱动。 |
+### 嵌入式 seekdb
 
-### KV 🗂️
-| 项目 | 使用场景 | 关键特性 |
-| --- | --- | --- |
-| [obkv-hbase-client-java](https://github.com/oceanbase/obkv-hbase-client-java) | Java 版 OBKV HBase SDK | 支持 HBase 0.94、1.x、2.x API 访问 OceanBase。 |
-| [obkv-table-client-java](https://github.com/oceanbase/obkv-table-client-java) | Java 版 OBKV Table SDK | 高性能访问 OceanBase Table SDK。 |
-| [obkv-hbase-client-go](https://github.com/oceanbase/obkv-hbase-client-go) | Go 版 OBKV HBase SDK | 已弃用，不再推荐用于新项目。 |
-| [obkv-table-client-go](https://github.com/oceanbase/obkv-table-client-go) | Go 版 OBKV Table SDK | 已弃用，不再推荐用于新项目。 |
+| 项目 | 接入方式 |
+| --- | --- |
+| [seekdb-bindings](https://github.com/oceanbase/seekdb-bindings) | 在 C、Python、Node.js、Java、Rust 或 Android 应用中启动和关闭本地 seekdb。 |
+| [oceanbase/seekdb-go](https://github.com/oceanbase/seekdb-go) | 在 Go 应用中启动本地实例，将连接参数交给 MySQL 驱动。 |
+| [seekdb-swift](https://github.com/oceanbase/seekdb-swift) | 在 iOS 应用进程内运行 seekdb，通过 MySQL 客户端连接。 |
 
-<a id="application-projects"></a>
-## 应用或示例项目 🧪
-Demo 是验证能力与快速搭建 PoC/原型的最快方式。
+### SQL 客户端、驱动与 ORM
 
-| 项目 | 使用场景 | 关键特性 |
-| --- | --- | --- |
-| [image-search](https://github.com/ob-labs/image-search) | 图像相似检索 | 基于 OceanBase 向量能力的图像检索应用。 |
-| [ob-samples](https://github.com/oceanbase/ob-samples) | OceanBase 示例与最佳实践 | 展示 OceanBase 的使用方式，提供示例项目。 |
-| [ob-multi-model-search-demo](https://github.com/oceanbase/ob-multi-model-search-demo) | 多模态检索 Demo | OceanBase Demo 集合 |
-| [oceanbase-demos](https://github.com/oceanbase/oceanbase-demos) | OceanBase Demo 集合 | OceanBase Demo 集合 |
-| [devcon](https://github.com/oceanbase/devcon) | 开发者大会内容与 Demo |  |
-| [ai-workshop-2024](https://github.com/oceanbase/ai-workshop-2024) | RAG workshop 教程 | OceanBase 2024 产品发布会 AI Workshop 项目 |
-| [mine-kb](https://github.com/ob-labs/mine-kb) | 本地知识库应用 | 基于 SeekDB 的本地个人知识库应用。 |
+| 项目 | 适用场景 |
+| --- | --- |
+| [obclient](https://github.com/oceanbase/obclient) | 在终端连接 OceanBase，交互式执行 SQL。 |
+| [obconnector-j](https://github.com/oceanbase/obconnector-j) | 通过 JDBC 连接 OceanBase 的 MySQL 或 Oracle 兼容模式租户。 |
+| [obconnector-c](https://github.com/oceanbase/obconnector-c) | 通过 OceanBase 原生客户端库接入 C 应用。 |
+| [ob-connector-odbc](https://github.com/oceanbase/ob-connector-odbc) | 让支持 ODBC 的应用连接 OceanBase。 |
+| [go-oceanbase-driver](https://github.com/oceanbase/go-oceanbase-driver) | 通过 Go 的 `database/sql` 接口访问 OceanBase。 |
+| [OceanBase SQLAlchemy](https://github.com/oceanbase/ecology-plugins/tree/main/oceanbase-sqlalchemy-plugin) | 在 OceanBase Oracle 兼容模式下使用 SQLAlchemy 方言。 |
+| [pyobsql](https://github.com/oceanbase/ecology-plugins/tree/main/pyobsql-oceanbase-plugin) | 在 Python 中使用 JSON 表和 OceanBase 的 SQLAlchemy 扩展。 |
 
+### 键值访问
+
+Java 应用可以通过 [obkv-hbase-client-java](https://github.com/oceanbase/obkv-hbase-client-java) 使用 HBase API，或通过 [obkv-table-client-java](https://github.com/oceanbase/obkv-table-client-java) 直接访问表数据。Go 版客户端已弃用，[Table 客户端归档](https://github.com/oceanbase/obkv-table-client-go)可供维护已有项目时参考。
+
+<a id="ai-frameworks"></a>
+
+## AI 框架与智能体 🤖
+
+| 项目 | 适用场景 |
+| --- | --- |
+| [PowerContext](https://github.com/oceanbase/powercontext) | PowerMem 的后续项目。智能体可按权限[共享记忆、交接任务](https://github.com/oceanbase/powercontext/blob/master/docs/zh/docs/workflows/memory-and-handoff.md)。Dream 提出的记忆和提示词修订经审核后生效。 |
+| [langchain-oceanbase](https://github.com/oceanbase/langchain-oceanbase) | 为 LangChain 构建检索器，或持久化 LangGraph 检查点与长期记忆。参见 [Python 示例](https://github.com/oceanbase/langchain-oceanbase/tree/develop/examples)。 |
+| [LangGraph Checkpoint OceanBase](https://github.com/oceanbase/ecology-plugins/tree/main/langgraph-checkpoint-oceanbase-plugin) | 在 OceanBase MySQL 兼容模式下使用独立的 LangGraph 检查点插件。 |
+| [OceanBase Haystack](https://github.com/oceanbase/ecology-plugins/tree/main/oceanbase-haystack) | 在 Haystack 流水线中存储文档，执行稠密向量、稀疏向量或混合检索。 |
+| [oceanbase-skills](https://github.com/oceanbase/oceanbase-skills) | 让 Claude Code、Cursor 等编程智能体按指引部署和诊断 OceanBase，或使用 seekdb 导入和查询数据。 |
+| [seekdb Agent Skills](https://github.com/oceanbase/seekdb-ecology-plugins/tree/main/agent-skills) | 让智能体查阅 seekdb 文档、导入数据并构建查询。 |
 
 <a id="plugin-projects"></a>
-## 插件项目 🔌
-插件将 OceanBase/SeekDB 能力带入开发工作流，提升检索与文档使用效率。
 
-| 插件名称 | 使用场景 | 关键特性 |
-| --- | --- | --- |
-| [Flyway OceanBase Plugin](https://github.com/oceanbase/ecology-plugins/tree/main/flyway-oceanbase-plugin) | 数据库迁移 | 让 Flyway 支持 OceanBase,  支持 MySQL 或 Oracle 兼容模式。 |
-| [WordPress OceanBase Plugin](https://github.com/oceanbase/ecology-plugins/tree/main/wordpress-oceanbase-plugin) | 内容管理 | 让 OceanBase 支持 WordPress,  仅支持 MySQL 模式。 |
-| [Metabase OceanBase Plugin](https://github.com/oceanbase/ecology-plugins/tree/main/metabase-oceanbase-plugin) | 数据可视化 | 让 OceanBase 支持 Metabase,  支持 MySQL 或 Oracle 兼容模式。 |
-| [LangGraph Checkpoint OceanBase Plugin](https://github.com/oceanbase/ecology-plugins/tree/main/langgraph-checkpoint-oceanbase-plugin) | LangGraph CheckpointSaver | 基于 OceanBase MySQL 模式, LangGraph CheckpointSaver 实现。 |
-| [spark-connector-oceanbase](https://github.com/oceanbase/spark-connector-oceanbase) | Spark 数据接入 | OceanBase 的 Apache Spark 连接器。 |
-| [flink-connector-oceanbase](https://github.com/oceanbase/flink-connector-oceanbase) | Flink 流式接入 | OceanBase 的 Apache Flink 连接器。 |
-| [kafka-connect-oceanbase](https://github.com/oceanbase/kafka-connect-oceanbase) | Kafka Connect 集成 | 支持 OceanBase 双向数据传输的 Kafka Connect 连接器，支持OceanBase MySQL 或 Oracle 模式。 |
-| [trino-oceanbase](https://github.com/oceanbase/trino-oceanbase) | Trino 查询引擎集成 | 让 Trino 连接 OceanBase（MySQL/Oracle 模式）。 |
-| [OceanBase SQL Helper Plugin](https://github.com/oceanbase/ecology-plugins/tree/main/oceanbase-sql-helper-plugin/README.md)  | 开发工具 | 帮助开发者快速查找 OceanBase SQL 关键字文档的 VS Code 扩展。 |
-| [seekdb Claude Code Plugin](https://github.com/oceanbase/ecology-plugins/tree/main/claudecode-plugin) | 开发工具 | 本插件包含 seekdb 的 Claude Code 技能，，旨在增强 Claude Code 在 seekdb 数据库场景下的能力 |
-| [seekdb Cursor Extension](https://github.com/oceanbase/seekdb-ecology-plugins/tree/main/cursor-extension) | 开发工具 | 为 seekdb 提供 Agent 插件支持，便于在 Agent 应用中使用 seekdb 数据库。 |
+## 插件与连接器 🔌
 
-### Dify 🧠
-| 项目 | 使用场景 | 关键特性 |
-| --- | --- | --- |
-| [dify-on-mysql](https://github.com/oceanbase/dify-on-mysql) | 基于 OceanBase MySQL 模式 的 Dify  | 这是 Dify 的一个分支，通过将全部存储组件替换为 OceanBase，并引入多项企业特性：高可用、可扩展性能提升、基于 OceanBase 的多租户支持。 |
-| [dify-plugin-powermem](https://github.com/oceanbase/dify-plugin-powermem) | Dify 记忆集成 | PowerMem 的 Dify 插件。 |
-| [dify-plugin-oceanbase](https://github.com/oceanbase/dify-plugin-oceanbase) | Dify OceanBase 连接器 | 一个连接并查询 OceanBase 的 Dify 插件。 |
-| [dify-plugin-daemon](https://github.com/oceanbase/dify-plugin-daemon) | Dify 插件运行时 |  |
+### 开发工具
 
+| 工具 | 适用场景 |
+| --- | --- |
+| [seekdb-cli](https://github.com/oceanbase/seekdb-ecology-plugins/tree/main/seekdb-cli) | 通过脚本或智能体运行 SQL、查看表结构、管理向量集合，默认输出 JSON。 |
+| [obcli](https://github.com/oceanbase/ecology-plugins/tree/main/oceanbase-cli) | 从命令行通过 MySQL 协议执行 SQL，默认只读。 |
+| [OceanBase SQL Helper](https://github.com/oceanbase/ecology-plugins/tree/main/oceanbase-sql-helper-plugin) | 在 VS Code 中查阅 OceanBase SQL 关键字文档。 |
+| [seekdb Cursor Extension](https://github.com/oceanbase/seekdb-ecology-plugins/tree/main/cursor-extension) | 将 seekdb 文档添加到项目的 `.cursor/rules` 目录。 |
+
+### 数据集成与应用
+
+| 集成 | 适用场景 |
+| --- | --- |
+| [connectors-oceanbase](https://github.com/oceanbase/connectors-oceanbase/tree/main/docs/oceanbase/zh) | 将 MySQL、GitHub、S3 等数据源的内容同步到 OceanBase。 |
+| [spark-connector-oceanbase](https://github.com/oceanbase/spark-connector-oceanbase) | 在 Spark 中通过 OceanBase Catalog 读写表。 |
+| [flink-connector-oceanbase](https://github.com/oceanbase/flink-connector-oceanbase) | 在 Flink 中通过 JDBC 读写数据，或使用旁路导入批量写入。 |
+| [kafka-connect-oceanbase](https://github.com/oceanbase/kafka-connect-oceanbase) | 在 Kafka 和 OceanBase 的 MySQL 或 Oracle 兼容模式租户之间同步数据。 |
+| [trino-oceanbase](https://github.com/oceanbase/trino-oceanbase) | 在 Trino 中查询 OceanBase MySQL 或 Oracle 兼容模式下的表。 |
+| [Flyway](https://github.com/oceanbase/ecology-plugins/tree/main/flyway-oceanbase-plugin) | 在 OceanBase MySQL 或 Oracle 兼容模式下执行数据库结构迁移。 |
+| [Metabase](https://github.com/oceanbase/ecology-plugins/tree/main/metabase-oceanbase-plugin) | 基于 OceanBase MySQL 或 Oracle 兼容模式下的数据制作仪表盘。 |
+| [WordPress](https://github.com/oceanbase/ecology-plugins/tree/main/wordpress-oceanbase-plugin) | 用 OceanBase 的 MySQL 兼容模式存储 WordPress 数据。 |
+
+### Dify
+
+| 场景 | 接入方式 |
+| --- | --- |
+| 存储应用和插件元数据 | 按 [Dify 官方部署指南](https://github.com/langgenius/dify/blob/main/docker/README.md#select-a-database-or-vector-store)配置 `DB_TYPE` 和连接参数。Dify 和官方插件服务均支持 MySQL、OceanBase 和 seekdb。 |
+| 检索知识库文档 | 通过 `VECTOR_STORE` 为新建索引选择向量存储，参见 [OceanBase 配置](https://github.com/langgenius/dify/blob/main/docker/envs/vectorstores/oceanbase.defaults)和 [seekdb 配置](https://github.com/langgenius/dify/blob/main/docker/envs/vectorstores/seekdb.defaults)。 |
+| 在工作流中查询业务数据 | 用 [dify-plugin-oceanbase](https://github.com/oceanbase/dify-plugin-oceanbase) 查看表结构、根据自然语言生成 SQL 并执行查询。 |
+| 在工作流中读写记忆、交接任务 | 使用实验性的 [PowerContext 工具插件](https://github.com/oceanbase/powercontext/blob/master/docs/zh/docs/integrations/dify.md)。需单独部署 PowerContext Server，用 Dify CLI 从源码打包并安装插件，再在工作流中显式调用工具。 |
 
 <a id="mcp-resources"></a>
-## MCP 资源 🧰
-Model Context Protocol (MCP) 集成帮助 AI 工具与智能体连接 OceanBase/SeekDB 的数据与能力。如果你有 MCP 服务器、客户端或示例集成，欢迎贡献，方便他人复用。
 
-[awesome-oceanbase-mcp](https://github.com/oceanbase/awesome-oceanbase-mcp)
+## MCP 服务 🧰
 
+按任务选择模型上下文协议（MCP）服务，点击服务名查看配置说明。更多信息见 [awesome-oceanbase-mcp](https://github.com/oceanbase/awesome-oceanbase-mcp/blob/main/README_CN.md)。
 
-<table>
-<thead>
-<tr>
-<th width="25%">🔧 MCP 服务端</th>
-<th width="60%">📝 说明</th>
-<th width="15%">📚 文档</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><strong>OceanBase MCP Server</strong></td>
-<td>提供与 OceanBase 数据库安全交互的能力，支持 SQL 查询与数据管理操作</td>
-<td><a href="https://github.com/oceanbase/awesome-oceanbase-mcp/blob/main/src/oceanbase_mcp_server/README.md">📖 查看</a></td>
-</tr>
-<tr>
-<td><strong>OCP MCP Server</strong></td>
-<td>与 OceanBase 云平台集成，提供集群管理与监控能力</td>
-<td><a href="https://github.com/oceanbase/awesome-oceanbase-mcp/blob/main/src/ocp_mcp_server/README.md">📖 查看</a></td>
-</tr>
-<tr>
-<td><strong>OBCloud MCP Server</strong></td>
-<td>连接 OBCloud 服务，提供云数据库管理功能</td>
-<td><a href="https://github.com/oceanbase/awesome-oceanbase-mcp/blob/main/src/obcloud_mcp_server/README.md">📖 查看</a></td>
-</tr>
-<tr>
-<td><strong>OKCTL MCP Server</strong></td>
-<td>在 Kubernetes 环境中管理 OceanBase 资源与部署</td>
-<td><a href="https://github.com/oceanbase/awesome-oceanbase-mcp/blob/main/doc/okctl_mcp_server.md">📖 查看</a></td>
-</tr>
-<tr>
-<td><strong>OBDIAG MCP Server</strong></td>
-<td>提供 OceanBase 诊断工具集成，支持性能分析与故障排查</td>
-<td><a href="https://github.com/oceanbase/awesome-oceanbase-mcp/blob/main/doc/obdiag_mcp_server.md">📖 查看</a></td>
-</tr>
-<tr>
-<td><strong>obshell MCP Server</strong></td>
-<td>通过 obshell 支持 OceanBase 集群创建、部署与运维管理</td>
-<td><a href="https://github.com/oceanbase/awesome-oceanbase-mcp/blob/main/doc/obshell_mcp_server.md">📖 查看</a></td>
-</tr>
-<tr>
-<td><strong>seekdb MCP Server</strong></td>
-<td>为 seekdb 数据库提供向量操作、集合管理、SQL 查询与 AI 功能</td>
-<td><a href="https://github.com/oceanbase/awesome-oceanbase-mcp/blob/main/src/seekdb_mcp_server/README.md">📖 查看</a></td>
-</tr>
-<tr>
-<td><strong>PowerMem MCP Server</strong></td>
-<td>提供 AI 记忆管理能力，支持记忆存储、检索与基于艾宾浩斯遗忘曲线的智能检索</td>
-<td><a href="https://github.com/oceanbase/awesome-oceanbase-mcp/blob/main/src/powermem_mcp_server/README.md">📖 查看</a></td>
-</tr>
-</tbody>
-</table>
+| 服务 | 适用场景 |
+| --- | --- |
+| [OceanBase](https://github.com/oceanbase/awesome-oceanbase-mcp/blob/main/src/oceanbase_mcp_server/README_CN.md) | 查看表结构、读取数据并执行 SQL。 |
+| [PowerContext](https://github.com/oceanbase/powercontext/blob/master/docs/zh/docs/develop/interfaces.md#http-和-mcp) | 通过 PowerContext 服务的 `/mcp` 端点记录来源、召回记忆并查询交接报告。 |
+| [OCP](https://github.com/oceanbase/awesome-oceanbase-mcp/blob/main/src/ocp_mcp_server/README_CN.md) | 在 OceanBase 云平台中查看集群和监控数据。 |
+| [OBCloud](https://github.com/oceanbase/awesome-oceanbase-mcp/blob/main/src/obcloud_mcp_server/README.md) | 查看 OBCloud 项目中的云实例和租户。 |
+| [okctl](https://github.com/oceanbase/awesome-oceanbase-mcp/blob/main/doc/okctl_mcp_server_CN.md) | 管理 Kubernetes 上的集群、租户和备份策略。 |
+| [obdiag](https://github.com/oceanbase/awesome-oceanbase-mcp/blob/main/doc/obdiag_mcp_server_CN.md) | 收集诊断信息，排查 OceanBase 故障。 |
+| [obshell](https://github.com/oceanbase/awesome-oceanbase-mcp/blob/main/doc/obshell_mcp_server_CN.md) | 通过 obshell 部署和管理 OceanBase 集群。 |
 
 <a id="contributing"></a>
-## 贡献 🤝
-我们欢迎 SDK、插件、Demo、教程与真实案例。请提交 PR，并简要说明使用场景与展示的关键能力。
 
+## 贡献 🤝
+
+发现链接失效或想推荐项目，欢迎[提交 Issue](https://github.com/oceanbase/quickstart/issues)。提交 PR 时，请同步更新中英文 README，附上项目链接、适用场景和可运行的示例（如有）。
 
 ## 社区与支持 💬
-<div align="center">
 
-<p>
-    <a href="https://h5.dingtalk.com/circle/joinCircle.html?corpId=ding320493024256007024f2f5cc6abecb85&token=be84625101d2c2b2b675e1835e5b7988&groupCode=v1,k1,EoWBexMbnAnivFZPFszVivlsxkpAYNcvXRdF071nRRY=&from=group&ext=%7B%22channel%22%3A%22QR_GROUP_NORMAL%22%2C%22extension%22%3A%7B%22groupCode%22%3A%22v1%2Ck1%2CEoWBexMbnAnivFZPFszVivlsxkpAYNcvXRdF071nRRY%3D%22%2C%22groupFrom%22%3A%22group%22%7D%2C%22inviteId%22%3A1057855%2C%22orgId%22%3A313467091%2C%22shareType%22%3A%22GROUP%22%7D&origin=11?#/">
-        <img src="https://img.shields.io/badge/钉钉群-33254054-0084FF?style=for-the-badge&logo=dingtalk&logoColor=white" alt="钉钉群 33254054" />
-    </a>
-    <a href="https://ask.oceanbase.com/">
-        <img src="https://img.shields.io/badge/社区-问答论坛-FF6900?style=for-the-badge" alt="Forum" />
-    </a>
-</p>
-
-</div>
-
-</div>
+[OceanBase 问答社区](https://ask.oceanbase.com/) · [钉钉群 33254054](https://github.com/oceanbase/oceanbase/blob/master/images/dingtalk.png) · [seekdb 讨论区](https://github.com/oceanbase/seekdb/discussions) · [Discord](https://discord.gg/74cF8vbNEs)
