@@ -1,0 +1,24 @@
+README.zh.md
+  s_1954df6821af15::t_a732daaf57dd4f 11
+README.md
+  s_1954df6821af15::t_a732daaf57dd4f 11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "97676db9fe32368cca4876fec4154208f3c366d7",
+  "prompts": {},
+  "sessions": {
+    "s_1954df6821af15": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a281e1-c75c-7311-8688-20587a4b5b42",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  },
+  "trace_turns": {
+    "t_a732daaf57dd4f": 11
+  }
+}
