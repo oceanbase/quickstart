@@ -1,0 +1,29 @@
+README.zh.md
+  s_1954df6821af15::t_5e70e83343add3 9,12,110
+  s_1954df6821af15::t_04ac90d9140e99 14
+  s_1954df6821af15::t_f61252261a7b47 11,13
+README.md
+  s_1954df6821af15::t_5e70e83343add3 9,11-12,110
+  s_1954df6821af15::t_f61252261a7b47 13-14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "6aaf5e5cb04048e936ed9ab5656d104eada7e6e2",
+  "prompts": {},
+  "sessions": {
+    "s_1954df6821af15": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a281e1-c75c-7311-8688-20587a4b5b42",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "frf12 <rongfeng.frf@antgroup.com>"
+    }
+  },
+  "trace_turns": {
+    "t_04ac90d9140e99": 8,
+    "t_5e70e83343add3": 8,
+    "t_f61252261a7b47": 8
+  }
+}
